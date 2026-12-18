@@ -381,7 +381,7 @@ async function pull(){
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({ prev_oi: prevOi })
     });
-    const s = await res.json();
+    let s = await res.json();
     if(s.ok === false){
       $('status').innerHTML = '<span class="dot bad"></span>feed error';
       $('connectMsg').classList.remove('hide');

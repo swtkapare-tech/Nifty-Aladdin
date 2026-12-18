@@ -4,9 +4,10 @@ services:
     runtime: python
     plan: free
     region: singapore
-    buildCommand: ""
+    buildCommand: echo "no build step - standard library only"
     startCommand: python nifty_aladdin.py
     healthCheckPath: /api/health
+    autoDeploy: true
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.0"

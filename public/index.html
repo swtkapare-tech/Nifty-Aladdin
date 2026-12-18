@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIFTY Aladdin — Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#faf8f5; --surface:#fff; --surface-2:#f4f1ec; --border:#e2ddd4;
+    --ink:#1c1a17; --ink-dim:#6b6459; --ink-faint:#9a9285;
+    --up:#1d6f42; --down:#a8331f; --accent:#c2410c; --accent-soft:#f6e7de;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+    --sans:'IBM Plex Sans',-apple-system,sans-serif;
+    --serif:'Instrument Serif',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;
+    line-height:1.5;padding:0 14px 60px;-webkit-text-size-adjust:100%}
+  .wrap{max-width:680px;margin:0 auto}
+
+  /* sticky control bar */
+  .bar{position:sticky;top:0;z-index:20;background:rgba(250,248,245,.94);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--border);
+    margin:0 -14px 16px;padding:11px 14px}
+  .bar-in{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:12px}
+  .brand{font-family:var(--serif);font-size:19px;line-height:1.1;white-space:nowrap}
+  .brand small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink-faint);margin-top:2px}
+  .spacer{flex:1}
+  .status{font-family:var(--mono);font-size:9.5px;text-align:right;line-height:1.5;
+    color:var(--ink-dim);white-space:nowrap}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--up);
+    margin-right:4px;vertical-align:middle}
+  .dot.warn{background:#c9820a}
+  .dot.bad{background:var(--down)}
+  button{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+    font-weight:600;border:1px solid var(--ink);background:var(--ink);color:#fff;
+    padding:9px 14px;border-radius:8px;cursor:pointer;transition:.15s;white-space:nowrap}
+  button:hover{background:#000}
+  button:disabled{opacity:.45;cursor:default}
+  button.ghost{background:transparent;color:var(--ink-dim);border-color:var(--border)}
+  button.ghost:hover{background:var(--surface-2);color:var(--ink)}
+  button.ghost.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+  .hero{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:20px;margin-bottom:13px;box-shadow:0 1px 2px rgba(28,26,23,.04)}
+  .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--ink-faint);margin-bottom:7px}
+  .price{font-family:var(--mono);font-size:clamp(36px,11vw,50px);font-weight:600;
+    letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+  .delta{font-family:var(--mono);font-size:15px;font-weight:600;margin-top:7px}
+  .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--ink-dim)}
+  .sub{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);
+    font-size:14px;color:var(--ink-dim)}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:17px 18px;margin-bottom:13px}
+  .sec{font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--accent);font-weight:600;margin-bottom:13px;display:flex;align-items:center;gap:7px}
+  .sec::before{content:'';width:12px;height:2px;background:var(--accent)}
+
+  /* bias */
+  .bias{display:flex;align-items:center;gap:11px;margin-bottom:13px}
+  .pill{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.08em;
+    padding:7px 13px;border-radius:99px;border:1px solid}
+  .pill.u{color:var(--up);border-color:#bcd9c6;background:#eef6f0}
+  .pill.d{color:var(--down);border-color:#e8c9b8;background:#fbf0ed}
+  .pill.n{color:var(--ink-dim);border-color:var(--border);background:var(--surface-2)}
+  .bias .sc{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint)}
+  .why{list-style:none}
+  .why li{font-size:13.5px;color:var(--ink-dim);padding:6px 0 6px 15px;position:relative;line-height:1.4}
+  .why li::before{content:'';position:absolute;left:2px;top:13px;width:5px;height:5px;
+    border-radius:50%;background:var(--ink-faint)}
+  .rule{margin-top:11px;padding-top:11px;border-top:1px solid var(--border);
+    font-family:var(--mono);font-size:10px;color:var(--ink-faint);line-height:1.6}
+
+  /* sparkline */
+  .spark{width:100%;height:96px;display:block;margin:2px 0 10px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{background:var(--surface-2);border-radius:9px;padding:9px 10px;text-align:center}
+  .stat .n{font-family:var(--mono);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .stat .c{font-family:var(--mono);font-size:9px;letter-spacing:.07em;text-transform:uppercase;
+    color:var(--ink-faint);margin-top:3px}
+
+  /* oi strip */
+  .oirow{display:grid;grid-template-columns:56px 1fr 56px;gap:9px;align-items:center;
+    padding:7px 0;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:11.5px}
+  .oirow:last-child{border-bottom:none}
+  .oirow.atm{background:var(--accent-soft);border-radius:7px;padding:7px 6px;
+    border-bottom:none;margin:2px 0}
+  .k{text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+  .bars{display:flex;justify-content:center;align-items:center;gap:5px;height:18px}
+  .b{height:13px;border-radius:2px;min-width:1px}
+  .b.p{background:var(--up)} .b.m{background:var(--down)}
+  .v{font-variant-numeric:tabular-nums;text-align:right;font-size:10.5px}
+  .v.l{text-align:left;color:var(--ink-faint)}
+
+  /* ladder */
+  .step{display:flex;gap:12px;align-items:center;padding:11px 12px;border-radius:10px;
+    background:var(--surface-2);border-left:3px solid var(--border);margin-bottom:8px}
+  .step:last-child{margin-bottom:0}
+  .step.hi{border-left-color:var(--down);background:#fbf0ed}
+  .step.mid{border-left-color:var(--accent);background:var(--accent-soft)}
+  .step.lo{border-left-color:var(--up);background:#eff5f0}
+  .step .p{font-family:var(--mono);font-size:16px;font-weight:600;
+    font-variant-numeric:tabular-nums;min-width:66px}
+  .step .t{font-size:13px;line-height:1.35}
+  .step .t b{display:block;font-size:12.5px;font-weight:600;margin-bottom:1px}
+  .step .t span{color:var(--ink-dim);font-size:12px}
+
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    padding:10px 0;border-bottom:1px solid var(--border)}
+  .row:last-child{border-bottom:none;padding-bottom:0}
+  .row .rk{font-size:14px;color:var(--ink-dim);flex:1;min-width:0}
+  .row .rv{font-family:var(--mono);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+
+  .msg{background:#fdf6f1;border:1px solid #e8c9b8;border-radius:12px;padding:15px 16px;
+    font-size:13.5px;color:var(--ink-dim);margin-bottom:13px;line-height:1.55}
+  .msg b{color:var(--ink)}
+  .msg code{font-family:var(--mono);font-size:12px;background:#fff;padding:2px 6px;
+    border-radius:4px;border:1px solid var(--border)}
+
+  footer{font-size:11.5px;color:var(--ink-faint);text-align:center;line-height:1.7;
+    border-top:1px solid var(--border);padding-top:14px;margin-top:20px}
+  footer b{color:var(--ink-dim)}
+  .hide{display:none}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="bar-in">
+    <div class="brand">NIFTY Aladdin<small>live scalping</small></div>
+    <div class="spacer"></div>
+    <div class="status" id="status"><span class="dot warn"></span>connecting</div>
+    <button id="auto" class="ghost on" title="auto refresh every 60s">AUTO</button>
+    <button id="refresh">REFRESH</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="msg hide" id="connectMsg">
+    <b>Not connected to the data server.</b><br>
+    Open this page by starting the app, not by double-clicking the file:<br>
+    <code>python3 nifty_app.py</code> then go to <code>http://localhost:8777</code>
+  </div>
+
+  <div class="hero">
+    <div class="lbl">NIFTY 50 — right now</div>
+    <div class="price" id="spot">—</div>
+    <div class="delta" id="delta">waiting for first pull</div>
+    <div class="sub" id="sub"></div>
+  </div>
+
+  <div class="card">
+    <div class="sec">Scalp read — 1 minute</div>
+    <div class="bias">
+      <span class="pill n" id="biasPill">NEUTRAL</span>
+      <span class="sc" id="biasScore"></span>
+    </div>
+    <ul class="why" id="biasWhy"></ul>
+    <div class="rule" id="biasRule"></div>
+  </div>
+
+  <div class="card">
+    <div class="sec">Price — last 1-minute samples</div>
+    <svg class="spark" id="spark" preserveAspectRatio="none"></svg>
+    <div class="stats">
+      <div class="stat"><div class="n" id="ema9">—</div><div class="c">avg 9</div></div>
+      <div class="stat"><div class="n" id="ema21">—</div><div class="c">avg 21</div></div>
+      <div class="stat"><div class="n" id="rsi">—</div><div class="c">rsi 14</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec">Who moved — OI change last pull</div>
+    <div id="oiStrip"><div class="row"><span class="rk">waiting for a second pull to compare</span></div></div>
+  </div>
+
+  <div class="card">
+    <div class="sec">Three levels that matter</div>
+    <div id="ladder"></div>
+  </div>
+
+  <div class="card">
+    <div class="sec">What options expect by 3:30 pm</div>
+    <div class="row"><span class="rk" id="kBand">likely swing</span><span class="rv" id="vBand">—</span></div>
+    <div class="row"><span class="rk" id="kMid">stays in the middle band</span><span class="rv" id="vMid">—</span></div>
+    <div class="row"><span class="rk" id="kHi">breaks above</span><span class="rv up" id="vHi">—</span></div>
+    <div class="row"><span class="rk" id="kLo">breaks below</span><span class="rv down" id="vLo">—</span></div>
+  </div>
+
+  <footer>
+    <b>Analysis, not investment advice.</b> No buy or sell calls.<br>
+    Data pulled from NSE by your own machine. Nothing is estimated.<br>
+    <span id="footTs">—</span> · not a proven system: 0 signals scored so far
+  </footer>
+</div>
+
+<script>
+
+const $ = id => document.getElementById(id);
+const ENDPOINT = '/api/snapshot';
+let auto = true, timer = null, busy = false;
+let series = [], prevOi = null;
+
+const KEY = 'nifty_series_' + new Date().toISOString().slice(0,10);
+try { series = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch(e){ series = []; }
+
+function fmtPct(v){ return (v>=0?'+':'') + v.toFixed(2) + '%'; }
+function nf(v){ return v==null ? '—' : v.toLocaleString('en-IN'); }
+function cls(v){ return v>0 ? 'up' : (v<0 ? 'down' : 'flat'); }
+
+function ema(vals,n){
+  if(vals.length < n) return null;
+  const k = 2/(n+1);
+  let e = vals.slice(0,n).reduce((a,b)=>a+b,0)/n;
+  for(let i=n;i<vals.length;i++) e = vals[i]*k + e*(1-k);
+  return e;
+}
+function rsi(vals,n){
+  n = n || 14;
+  if(vals.length < n+1) return null;
+  let g=0,l=0;
+  for(let i=1;i<=n;i++){ const d=vals[i]-vals[i-1]; g+=Math.max(d,0); l+=Math.max(-d,0); }
+  let ag=g/n, al=l/n;
+  for(let i=n+1;i<vals.length;i++){ const d=vals[i]-vals[i-1]; ag=(ag*(n-1)+Math.max(d,0))/n; al=(al*(n-1)+Math.max(-d,0))/n; }
+  if(al===0) return 100;
+  return Math.round((100-100/(1+ag/al))*10)/10;
+}
+
+function drawSpark(){
+  const el = $('spark');
+  if(!series || series.length < 2){ el.innerHTML=''; return; }
+  const vals = series.map(p=>p.spot);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const W=100,H=100,pad=6, flat=(max-min)<1e-9, rng=(max-min)||1;
+  const pts = vals.map((v,i)=>{
+    const x = pad + (i/(vals.length-1))*(W-2*pad);
+    const y = flat ? H/2 : H - pad - ((v-min)/rng)*(H-2*pad);
+    return x.toFixed(2)+','+y.toFixed(2);
+  }).join(' ');
+  const up = vals[vals.length-1] >= vals[0];
+  const col = up ? 'var(--up)' : 'var(--down)';
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  el.innerHTML =
+    `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` +
+    `<line x1="0" y1="${(H-pad).toFixed(1)}" x2="${W}" y2="${(H-pad).toFixed(1)}" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+}
+
+function drawOi(s){
+  const box = $('oiStrip');
+  const near = s.near || [];
+  if(!near.length){ box.innerHTML = '<div class="row"><span class="rk">no strike data</span></div>'; return; }
+  const moved = near.filter(r=>r.ce_delta || r.pe_delta).length;
+  if(!moved){
+    const chain = (s.d_ce_oi!=null || s.d_pe_oi!=null)
+      ? `<div class="row"><span class="rk">whole chain since last pull</span>
+           <span class="rv">calls ${s.d_ce_oi==null?'—':(s.d_ce_oi>0?'+':'')+nf(s.d_ce_oi)} · puts ${s.d_pe_oi==null?'—':(s.d_pe_oi>0?'+':'')+nf(s.d_pe_oi)}</span></div>`
+      : '';
+    box.innerHTML = `<div class="row"><span class="rk">No change at the money since the last pull — NSE has not republished the chain yet. Press REFRESH again in a minute.</span></div>` + chain;
+    return;
+  }
+  let max = 1;
+  near.forEach(r=>{ max = Math.max(max, Math.abs(r.ce_delta||0), Math.abs(r.pe_delta||0)); });
+  box.innerHTML = near.map(r=>{
+    const cd=r.ce_delta, pd=r.pe_delta;
+    const cw = cd==null?0:Math.max(1,Math.abs(cd)/max*52);
+    const pw = pd==null?0:Math.max(1,Math.abs(pd)/max*52);
+    return `<div class="oirow ${r.strike===s.atm?'atm':''}">
+      <div class="v l">${!cd?'·':(cd>0?'+':'')+nf(cd)}</div>
+      <div class="bars">
+        <div class="b ${cd>=0?'p':'m'}" style="width:${cw}%"></div>
+        <div class="k">${r.strike}</div>
+        <div class="b ${pd>=0?'p':'m'}" style="width:${pw}%"></div>
+      </div>
+      <div class="v">${!pd?'·':(pd>0?'+':'')+nf(pd)}</div>
+    </div>`;
+  }).join('') +
+  `<div class="oirow" style="border:none;padding-top:9px;color:var(--ink-faint);font-size:10px">
+     <div class="v l">CALLS</div><div class="k">strike</div><div class="v">PUTS</div></div>`;
+}
+
+function computeRead(s){
+  const spots = series.map(p=>p.spot);
+  s.samples = spots.length;
+  const e9 = ema(spots,9), e21 = ema(spots,21);
+  s.ema9 = e9==null?null:Math.round(e9*10)/10;
+  s.ema21 = e21==null?null:Math.round(e21*10)/10;
+  s.rsi = rsi(spots);
+  s.sess_mean = spots.length ? Math.round(spots.reduce((a,b)=>a+b,0)/spots.length*10)/10 : null;
+  s.dev_mean = s.sess_mean==null?null:Math.round((s.spot-s.sess_mean)*10)/10;
+
+  const reasons = []; let score = 0;
+  if(e9!=null && e21!=null){
+    if(e9>e21){ score++; reasons.push('1-min trend is up (short average above long average)'); }
+    else if(e9<e21){ score--; reasons.push('1-min trend is down (short average below long average)'); }
+    else reasons.push('1-min trend is flat');
+  } else reasons.push('not enough 1-minute samples for a trend read yet');
+
+  if(s.dev_mean!=null){
+    if(s.dev_mean>5){ score++; reasons.push(`price is above the session average by ${Math.round(s.dev_mean)} points`); }
+    else if(s.dev_mean<-5){ score--; reasons.push(`price is below the session average by ${Math.round(Math.abs(s.dev_mean))} points`); }
+    else reasons.push('price is sitting on the session average');
+  }
+  if(s.d_ce_oi!=null && s.d_pe_oi!=null){
+    const net = s.d_pe_oi - s.d_ce_oi;
+    if(net>0){ score++; reasons.push('put positions growing faster than calls — supportive'); }
+    else if(net<0){ score--; reasons.push('call positions growing faster than puts — capping'); }
+  }
+  s.bias = score>=2 ? 'UP LEAN' : (score<=-2 ? 'DOWN LEAN' : 'NEUTRAL');
+  s.bias_score = score;
+  s.bias_reasons = reasons;
+  s.bias_note = 'Rule-based read, not a forecast. No hit rate: 0 signals resolved so far.';
+  return s;
+}
+
+function render(s){
+  $('connectMsg').classList.add('hide');
+  $('status').innerHTML = `<span class="dot"></span>${(s.collected_ts||'').slice(11,19)}`;
+
+  $('spot').textContent = s.spot.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const d = $('delta');
+  d.className = 'delta ' + cls(s.pct);
+  d.textContent = (s.pct>=0?'▲ ':'▼ ') + fmtPct(s.pct) + ' today';
+
+  const bits = [];
+  if(s.range_pos!=null) bits.push(`${s.range_pos}% up today's range`);
+  else if(s.high && s.low && s.high>s.low) bits.push(`${Math.round((s.spot-s.low)/(s.high-s.low)*100)}% up today's range`);
+  if(s.vix!=null) bits.push(`VIX ${s.vix}`);
+  if(s.atm_iv!=null) bits.push(`ATM vol ${s.atm_iv}%`);
+  if(s.expiry) bits.push(`expiry ${s.expiry}`);
+  $('sub').textContent = bits.join(' · ');
+
+  const pill = $('biasPill');
+  pill.textContent = s.bias;
+  pill.className = 'pill ' + (s.bias==='UP LEAN'?'u':(s.bias==='DOWN LEAN'?'d':'n'));
+  $('biasScore').textContent = `score ${s.bias_score>0?'+':''}${s.bias_score} of ±3`;
+  $('biasWhy').innerHTML = (s.bias_reasons||[]).map(r=>`<li>${r}</li>`).join('');
+  $('biasRule').textContent = s.bias_note + ` Samples: ${s.samples||0}.`;
+
+  $('ema9').textContent = s.ema9==null?'—':s.ema9.toLocaleString('en-IN');
+  $('ema21').textContent = s.ema21==null?'—':s.ema21.toLocaleString('en-IN');
+  $('rsi').textContent = s.rsi==null?'—':s.rsi;
+  drawSpark();
+  drawOi(s);
+
+  const res = (s.walls_res&&s.walls_res[0]) || null;
+  const sup = (s.walls_sup&&s.walls_sup[0]) || null;
+  let lad = '';
+  if(res) lad += `<div class="step hi"><div class="p">${nf(res[0])}</div><div class="t"><b>Ceiling</b><span>${nf(res[2])} call contracts added here today. Hard to pass.</span></div></div>`;
+  if(s.pin) lad += `<div class="step mid"><div class="p">${nf(s.pin)}</div><div class="t"><b>Magnet</b><span>Where the option maths pulls price. Max pain ${nf(s.max_pain)}.</span></div></div>`;
+  if(sup) lad += `<div class="step lo"><div class="p">${nf(sup[0])}</div><div class="t"><b>Floor</b><span>${nf(sup[2])} put contracts added here today.</span></div></div>`;
+  $('ladder').innerHTML = lad || '<div class="row"><span class="rk">levels unavailable</span></div>';
+
+  $('kBand').textContent = s.sigma_pts ? `likely swing ± ${s.sigma_pts} pts` : 'likely swing';
+  $('vBand').textContent = s.band ? `${nf(s.band[0])} – ${nf(s.band[1])}` : '—';
+  $('kMid').textContent = `stays between ${nf(s.lvl_lo)} and ${nf(s.lvl_hi)}`;
+  $('vMid').textContent = s.p_mid==null?'—':s.p_mid+'%';
+  $('kHi').textContent = `breaks above ${nf(s.lvl_hi)}`;
+  $('vHi').textContent = s.p_hi==null?'—':s.p_hi+'%';
+  $('kLo').textContent = `breaks below ${nf(s.lvl_lo)}`;
+  $('vLo').textContent = s.p_lo==null?'—':s.p_lo+'%';
+
+  $('footTs').textContent = `Snapshot ${s.collected_ts} IST · chain ${s.chain_ts||'—'} IST`;
+}
+
+async function pull(){
+  if(busy) return;
+  busy = true;
+  $('refresh').disabled = true;
+  $('refresh').textContent = 'PULLING';
+  try{
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ prev_oi: prevOi })
+    });
+    const s = await res.json();
+    if(s.ok === false){
+      $('status').innerHTML = '<span class="dot bad"></span>feed error';
+      $('connectMsg').classList.remove('hide');
+      $('connectMsg').innerHTML = '<b>NSE did not answer.</b><br>' + (s.error||'unknown error') +
+        '<br><br>' + (s.hint||'');
+      return;
+    }
+    series.push({ ts: s.collected_ts, spot: s.spot });
+    if(series.length > 240) series = series.slice(-240);
+    try { localStorage.setItem(KEY, JSON.stringify(series)); } catch(e){}
+    s = computeRead(s);
+    render(s);
+    prevOi = s.oi_map;
+  }catch(e){
+    $('status').innerHTML = '<span class="dot bad"></span>offline';
+    $('connectMsg').classList.remove('hide');
+    $('connectMsg').innerHTML = '<b>Could not reach the data function.</b><br>' + (e.message||'');
+  }finally{
+    busy = false;
+    $('refresh').disabled = false;
+    $('refresh').textContent = 'REFRESH';
+  }
+}
+
+function setAuto(on){
+  auto = on;
+  $('auto').classList.toggle('on', on);
+  if(timer) clearInterval(timer);
+  timer = on ? setInterval(pull, 60000) : null;
+}
+
+$('refresh').addEventListener('click', pull);
+$('auto').addEventListener('click', ()=>setAuto(!auto));
+pull();
+setAuto(true);
+
+</script>
+</body>
+</html>

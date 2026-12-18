@@ -1,0 +1,4 @@
+nifty_app.db
+nifty_aladdin.db
+__pycache__/
+*.pyc
